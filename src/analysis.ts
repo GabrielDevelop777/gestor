@@ -31,13 +31,31 @@ export async function imagesFrom(files: Attachment[]) {
             images.push(f.data);
     } return images;
 }
-export async function runOCR(files: Attachment[], progress: (s: string) => void) {
+async function prepareOCRImage(source: string) {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    const scale = Math.max(1, Math.min(2, 2200 / Math.max(image.naturalWidth, image.naturalHeight)));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(image.naturalWidth * scale);
+    canvas.height = Math.round(image.naturalHeight * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw Error('Canvas indisponível para melhorar a leitura do documento.');
+    ctx.filter = 'grayscale(1) contrast(1.25) brightness(1.04)';
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/png');
+}
+export async function runOCR(files: Attachment[], progress: (s: string) => void, mode: 'limpeza' | 'descarte' | 'avarias' = 'descarte') {
     const { createWorker } = await import('tesseract.js'); const images = await imagesFrom(files); const worker = await createWorker('por+eng', 1, { logger: m => progress(`${m.status} ${Math.round((m.progress || 0) * 100)}%`) }); try {
         const result: string[] = [];
         for (let i = 0; i < images.length; i++) {
             progress(`Reconhecendo página ${i + 1}/${images.length}`);
-            const r = await worker.recognize(images[i]);
-            const relevantLines = r.data.text.split(/\r?\n/).filter(isDiscardLine);
+            const prepared = await prepareOCRImage(images[i]);
+            const r = await worker.recognize(prepared);
+            const lines = r.data.text.split(/\r?\n/);
+            const relevantLines = mode === 'descarte' ? lines.filter(isDiscardLine) : lines;
             result.push(`--- Página ${i + 1} ---\n${relevantLines.join(String.fromCharCode(10))}`);
         }
         return result.join('\n\n');
