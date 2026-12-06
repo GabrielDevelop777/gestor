@@ -77,7 +77,7 @@ export function recurring(entries: Entry[], date = today()): Entry[] {
         }
     } return out;
 }
-export function isDiscardLine(text: string) { const n = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return n.includes('FRIBOI') && n.includes('RESERVA'); }
+export function isDiscardLine(text: string) { const n = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return n.includes('FRIBOI') || n.includes('RESERVA'); }
 export const titleOf = (e: Entry) => str(e, 'titulo') || str(e, 'produto') || str(e, 'nome') || str(e, 'carga') || str(e, 'nota') || str(e, 'caixa') || e.kind;
 export type Alert = {
     id: string;
