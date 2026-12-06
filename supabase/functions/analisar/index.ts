@@ -134,7 +134,7 @@ Deno.serve(async (req) => {
     }
     catch (e) {
         if (e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError'))
-            return respond({ error: 'A OpenAI demorou mais de 65 segundos para responder. Reduza a quantidade de paginas e tente novamente.' }, 504);
+            return respond({ error: 'A solicitação excedeu o tempo limite. Tente novamente com menos páginas ou imagens menores.' }, 504);
         return respond({ error: e instanceof Error ? e.message : 'Falha ao analisar' }, 500);
     }
 });
