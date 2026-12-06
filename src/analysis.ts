@@ -76,13 +76,20 @@ export async function runAI(mode: 'limpeza' | 'descarte' | 'avarias', files: Att
     const { data, error } = result;
     if (error) {
         const context = (error as { context?: Response }).context;
-        if (context) {
-            try {
-                const body = await context.clone().json();
-                if (typeof body?.error === "string") throw Error(body.error);
-            } catch (detail) {
-                if (detail instanceof Error && !detail.message.includes("JSON")) throw detail;
+        if (context && typeof context.clone === "function") {
+            const response = context.clone();
+            const raw = await response.text();
+            if (raw) {
+                try {
+                    const body = JSON.parse(raw);
+                    const detail = typeof body?.error === "string" ? body.error : typeof body?.message === "string" ? body.message : "";
+                    if (detail) throw Error(detail);
+                } catch (parseError) {
+                    if (parseError instanceof Error && !parseError.message.includes("JSON")) throw parseError;
+                }
+                throw Error(raw.slice(0, 500));
             }
+            throw Error("A função de análise retornou HTTP " + response.status + ".");
         }
         throw Error(error.message || "Falha ao chamar a Edge Function analisar.");
     }
