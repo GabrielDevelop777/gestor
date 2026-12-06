@@ -75,12 +75,16 @@ Deno.serve(async (req) => {
                         ] }
                     ],
                     response_format: { type: 'json_object' },
-                    temperature: 0.1,
+                    temperature: 0.7,
+                    top_p: 0.8,
+                    reasoning_effort: 'none',
                     max_completion_tokens: 1200
                 })
             }, 30000);
-            if (!response.ok)
+            if (!response.ok) {
+                console.error('[analisar] Groq upstream error', { status: response.status });
                 return respond({ error: 'Falha na IA Groq (HTTP ' + response.status + ')' + (responseBody ? ': ' + responseBody.slice(0, 300) : '') }, 502);
+            }
             const result = JSON.parse(responseBody);
             const outputText = result.choices?.[0]?.message?.content;
             if (typeof outputText !== 'string')
