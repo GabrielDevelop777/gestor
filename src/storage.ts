@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Attachment, Entry } from './domain';
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-export const supabase = url && key ? createClient(url, key) : null;
+export const supabase = url && key ? createClient(url, key, { auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
 export function openDB(): Promise<IDBDatabase> { return new Promise((resolve, reject) => { const req = indexedDB.open('gestor-acougue-pro', 1); req.onupgradeneeded = () => req.result.createObjectStore('data'); req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); }); }
 export async function localRead(): Promise<Entry[] | undefined> { const db = await openDB(); return new Promise((resolve, reject) => { const tx = db.transaction('data'); const req = tx.objectStore('data').get('entries'); req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); tx.oncomplete = () => db.close(); }); }
 export async function localWrite(entries: Entry[]) { const db = await openDB(); return new Promise<void>((resolve, reject) => { const tx = db.transaction('data', 'readwrite'); tx.objectStore('data').put(entries, 'entries'); tx.oncomplete = () => { db.close(); resolve(); }; tx.onerror = () => { db.close(); reject(tx.error); }; }); }

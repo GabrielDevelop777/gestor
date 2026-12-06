@@ -24,14 +24,14 @@ Abra o endereço exibido (normalmente `http://localhost:4173`). No Chrome/Edge, 
 
 ## 2. Banco de dados, autenticação e armazenamento privado (Supabase)
 
-1. Crie um projeto Supabase e, no SQL Editor, execute `supabase/migrations/001_operacional.sql` uma única vez.
+1. Crie um projeto Supabase e, no SQL Editor, execute em ordem `001_operacional.sql`, `002_access_requests.sql` e `003_require_totp_for_data.sql`. Revise cada migração e teste em ambiente de homologação antes de produção. A última exige TOTP/AAL2 no banco para dados operacionais e arquivos.
 2. Crie a unidade e copie o UUID retornado:
 
 ```sql
 insert into public.units(name) values ('DOM Atacadista - Santa Cruz da Serra') returning id;
 ```
 
-3. No painel Authentication > Users, crie os usuários autorizados. Copie o UUID de cada usuário. Não crie contas públicas sem controle administrativo.
+3. Para manter o acesso controlado, crie o primeiro encarregado em Authentication > Users e vincule-o manualmente a `profiles` conforme o SQL abaixo. Para habilitar solicitações de novos colaboradores, as migrações 002 e 003 devem ser executadas; elas não são aplicadas automaticamente.
 4. Vincule cada conta ao UUID real da unidade. Substitua os valores de exemplo:
 
 ```sql
@@ -40,8 +40,8 @@ values ('UUID-REAL-DO-USUARIO', 'UUID-REAL-DA-UNIDADE', 'encarregado');
 -- Para outros usuários, use role 'colaborador'.
 ```
 
-5. Copie `.env.example` para `.env.local` (Windows: `Copy-Item .env.example .env.local`). Preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` com a URL e chave pública anon do projeto. Nunca use service_role nem chave de IA em variáveis VITE_. Reinicie o Vite.
-6. A tela de login aparecerá. O encarregado administra registros; o colaborador consulta módulos operacionais e pode confirmar conclusão de tarefas. Registros de avarias, descarte, equipe e configurações estão restritos ao encarregado. As políticas RLS isolam unidades, e o bucket de evidências é privado com URLs assinadas temporárias. O log de auditoria do banco registra operações e autor. Perfis cadastrais de equipe não criam contas de autenticação automaticamente.
+5. Copie `.env.example` para `.env.local` (Windows: `Copy-Item .env.example .env.local`). Preencha `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e `VITE_AUTH_UNIT_ID` (UUID da unidade) com valores públicos do projeto. No painel Auth, configure confirmação de e-mail, redirecionamento permitido para a URL do app e habilite signups por e-mail. O cliente mantém tokens no sessionStorage do navegador (válidos apenas durante a sessão da aba); eles continuam acessíveis ao JavaScript da página, portanto isso não substitui proteção contra XSS/CSP nem cookies HttpOnly de um backend próprio. Nunca use service_role nem chave de IA em variáveis VITE_. Reinicie o Vite.
+6. A tela de login aparecerá. O encarregado administra registros; o colaborador consulta módulos operacionais e pode confirmar conclusão de tarefas. Registros de avarias, descarte, equipe e configurações estão restritos ao encarregado. As políticas RLS isolam unidades, e o bucket de evidências é privado com URLs assinadas temporárias. O log de auditoria do banco registra operações e autor. Novas contas solicitam acesso e ficam sem acesso operacional até aprovação do encarregado. No primeiro acesso de cada conta, o app exige cadastro de TOTP; as consultas e operações do banco exigem AAL2, além dos controles visuais. A aprovação cria perfil apenas como colaborador; promoção a encarregado continua sendo manual e administrativa. O link de redefinição de senha depende das URLs de redirecionamento configuradas no Supabase.
 
 O modo local e o modo conectado usam bases separadas. Não há migração automática entre elas. Antes de uso corporativo, valide as políticas RLS com duas contas e teste backup, permissões e retenção de dados. O registro de histórico do aplicativo não é um log imutável; o log SQL registra as operações, mas não guarda conteúdo completo de antes/depois. O gerenciamento de arquivos órfãos/retention deve ser configurado antes do uso de dados sensíveis.
 
