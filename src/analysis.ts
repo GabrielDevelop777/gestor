@@ -70,5 +70,13 @@ export async function runAI(mode: 'limpeza' | 'descarte' | 'avarias', files: Att
     }
     if (data?.error) throw Error(data.error);
     if (!Array.isArray(data?.items)) throw Error("Resposta invalida do servico de IA.");
-    return data.items as Record<string, unknown>[];
+    if (mode !== 'descarte') return data.items as Record<string, unknown>[];
+    return data.items.flatMap((item: unknown) => {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+        const row = item as Record<string, unknown>;
+        const produto = typeof row.produto === 'string' ? row.produto.trim().replace(/\s+/g, ' ') : '';
+        const quantidade = typeof row.quantidade === 'number' ? row.quantidade : Number.NaN;
+        if (!produto || !isDiscardLine(produto) || !Number.isFinite(quantidade) || quantidade <= 0) return [];
+        return [{ produto: produto.slice(0, 180), quantidade }];
+    });
 }
