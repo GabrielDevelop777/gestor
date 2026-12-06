@@ -60,9 +60,13 @@ Deno.serve(async (req) => {
             const model = 'gemini-3.8-flash';
             console.log('[analisar] AI request start', { provider: 'gemini', model, imageCount: images.length });
             const imageParts = images.map((url: string) => {
-                const match = url.match(/^data:(image\\/(?:jpeg|png|webp|gif));base64,([\\s\\S]+)$/);
-                if (!match) throw new Error('Formato de imagem inválido para análise.');
-                return { inlineData: { mimeType: match[1], data: match[2] } };
+                const comma = url.indexOf(',');
+                const header = url.slice(0, comma);
+                const mimeType = header.startsWith('data:') ? header.slice(5).replace(';base64', '') : '';
+                const data = comma >= 0 ? url.slice(comma + 1) : '';
+                if (!header.endsWith(';base64') || !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mimeType) || !data)
+                    throw new Error('Formato de imagem inválido para análise.');
+                return { inlineData: { mimeType, data } };
             });
             const { response, body: responseBody } = await fetchTextWithTimeout('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
                 method: 'POST',
