@@ -49,18 +49,9 @@ O modo local e o modo conectado usam bases separadas. Não há migração autom�
 
 OCR é executado com Tesseract.js (português e inglês); PDF.js renderiza páginas de PDFs no navegador. A análise aceita JPG, PNG e PDF multipágina (até 20 páginas e 15 MB por arquivo; função IA também limita volume total). Importe a foto ou use a captura de câmera traseira em celular compatível. Em desktop o navegador pode abrir o seletor em vez da câmera. OCR não garante reconhecimento perfeito; compare texto, documentos e quantidades. Linhas TD preliminares são filtradas por marca; abreviações duvidosas precisam de revisão.
 
-A IA multimodal é uma integração real opcional, sem resultados simulados. Requer uma conta/API autorizada e credenciais próprias; o modelo padrão é `gpt-4o-mini`, configurável para um modelo compatível com entrada de imagem e JSON. Instale/configure o CLI do Supabase e execute:
+A análise de notas pode usar Gemini 3.8 Flash pela cota gratuita, sem créditos OpenAI; essa cota tem limites e pode mudar. Para ativar: crie uma chave no [Google AI Studio](https://aistudio.google.com/app/apikey). No Supabase, abra o projeto, vá a **Edge Functions > Secrets**, adicione o nome `GEMINI_API_KEY`, cole a chave e salve. A função usa Gemini para notas quando esse segredo existe. Não é necessário redeploy após salvar. Também é possível usar `npx supabase secrets set GEMINI_API_KEY=SUA_CHAVE_GEMINI` no projeto já vinculado. Nunca coloque a chave em `VITE_*`, no navegador ou no Git.
 
-```powershell
-npx supabase login
-npx supabase link --project-ref SEU_PROJECT_REF
-npx supabase secrets set OPENAI_API_KEY=SUA_CHAVE_OPENAI
-npx supabase secrets set OPENAI_MODEL=gpt-4o-mini
-npx supabase functions deploy analisar
-```
-
-A função verifica sessão e perfil. O documento é enviado a um serviço externo quando o usuário escolhe análise IA; obtenha autorização da empresa, oculte dados pessoais antes do envio e confira política de retenção do fornecedor. O OCR local/manual continua disponível sem IA. A IA fornece sugestões, nunca confirma lançamento, envio, descarte ou liberação. Cada sugestão deve ser aberta, conferida e salva individualmente. A limpeza deve obedecer aos procedimentos de segurança alimentar da empresa.
-
+A cota gratuita do Gemini é sujeita a limites de requisições e à disponibilidade do modelo. A documentação do Google informa que dados enviados no nível gratuito podem ser usados para melhorar os produtos; confirme autorização da empresa e não envie notas com dados pessoais ou comerciais sensíveis sem aprovação. Se não quiser enviar imagens a um serviço externo, o OCR local/manual continua disponível sem chave ou cobrança, mas exige conferência humana e pode errar tabelas densas. A chave OpenAI continua opcional para notas e necessária para os outros modos de IA. Qualquer análise externa só acontece quando o usuário escolhe a IA; a função verifica sessão e perfil. A IA não confirma lançamento, envio, descarte ou liberação: revise cada sugestão antes de salvar.
 ## 4. Recursos implementados no código
 
 | Módulo | Operações |
