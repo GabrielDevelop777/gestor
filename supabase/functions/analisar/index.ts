@@ -12,7 +12,7 @@ async function fetchTextWithTimeout(input: string, init: RequestInit, timeoutMs:
     const timeout = new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
             controller.abort();
-            reject(new Error('REQUEST_TIMEOUT'));
+            reject(new Error('REQUEST_TIMEOUT:' + timeoutMs));
         }, timeoutMs);
     });
     try {
@@ -102,10 +102,11 @@ Deno.serve(async (req) => {
                             propertyOrdering: ['items']
                         },
                         temperature: 0.1,
+                        maxOutputTokens: 2048,
                         thinkingConfig: { thinkingLevel: 'low' }
                     }
                 })
-            }, 55000);
+            }, 80000);
             if (!response.ok)
                 return respond({ error: 'Falha no Gemini (HTTP ' + response.status + ')' + (responseBody ? ': ' + responseBody.slice(0, 300) : '') }, 502);
             const result = JSON.parse(responseBody);
@@ -206,8 +207,10 @@ Deno.serve(async (req) => {
         return respond({ items });
     }
     catch (e) {
-        if (e instanceof Error && e.message === 'REQUEST_TIMEOUT')
-            return respond({ error: 'A API de IA não respondeu dentro de 55 segundos. Tente novamente com menos páginas ou imagens menores.' }, 504);
+        if (e instanceof Error && e.message.startsWith('REQUEST_TIMEOUT:')) {
+            const seconds = Math.round(Number(e.message.split(':')[1]) / 1000);
+            return respond({ error: 'A API de IA não respondeu dentro de ' + seconds + ' segundos. Tente novamente com menos páginas ou imagens menores.' }, 504);
+        }
         if (e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError'))
             return respond({ error: 'A solicitação foi interrompida por tempo limite. Tente novamente.' }, 504);
         return respond({ error: e instanceof Error ? e.message : 'Falha ao analisar' }, 500);
