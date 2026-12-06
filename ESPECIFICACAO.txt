@@ -1,0 +1,372 @@
+# DESENVOLVIMENTO DE SISTEMA — GESTOR DE AÇOUGUE PRO
+
+Atue como um engenheiro de software sênior, especialista em desenvolvimento full stack, inteligência artificial, automação de processos, bancos de dados e UX/UI.
+
+Desenvolva uma aplicação web completa, funcional, responsiva e instalável como PWA, chamada **Gestor de Açougue Pro**, destinada à gestão operacional do setor de açougue do DOM Atacadista, unidade Santa Cruz da Serra.
+
+## 1. OBJETIVO
+
+O sistema deve funcionar como um assistente operacional inteligente para o encarregado do açougue, centralizando tarefas, rotinas, colaboradores, avarias, projetos JBS, controle de validades, limpeza, documentação e alertas.
+
+O objetivo principal é evitar esquecimentos, reduzir trabalhos manuais e melhorar a organização do setor.
+
+A rotina não deve ser engessada. Deve ser possível cadastrar, editar, excluir, delegar, reagendar e personalizar atividades.
+
+## 2. TECNOLOGIAS
+
+Utilize preferencialmente:
+
+- React com TypeScript.
+- Vite.
+- Tailwind CSS.
+- Lucide Icons.
+- Supabase para banco de dados PostgreSQL, autenticação e armazenamento de imagens.
+- Integração com API de inteligência artificial multimodal para análise de imagens e documentos.
+- OCR para reconhecimento de textos.
+- Geração de relatórios em PDF.
+- PWA para instalação em dispositivos móveis.
+
+Proteja as chaves de API no backend. Nunca exponha credenciais no frontend.
+
+## 3. DESIGN E INTERFACE
+
+Crie uma interface moderna, profissional e intuitiva, com aparência de software empresarial.
+
+Características:
+
+- Tema escuro como padrão.
+- Cores verde, grafite, branco e cinza.
+- Vermelho para situações críticas.
+- Amarelo para alertas.
+- Menu lateral retrátil no desktop.
+- Navegação adaptada para celulares.
+- Cards com indicadores.
+- Gráficos de produtividade.
+- Barras de progresso.
+- Animações suaves.
+- Layout otimizado para utilização durante o expediente.
+
+O sistema deve estar inteiramente em português brasileiro, utilizando datas DD/MM/AAAA, horários de 24 horas e fuso horário America/Sao_Paulo.
+
+## 4. DASHBOARD PRINCIPAL
+
+Apresentar:
+
+- Data atual.
+- Tarefas do dia.
+- Tarefas concluídas.
+- Tarefas pendentes e atrasadas.
+- Colaboradores disponíveis.
+- Projetos JBS ativos.
+- Projetos próximos do vencimento.
+- Avarias aguardando liberação.
+- Produtos próximos do vencimento.
+- Descartes programados.
+- Central de notificações.
+- Calendário operacional.
+
+Criar atalhos rápidos para cadastro de tarefas, fotos, avarias, projetos, notas de descarte e produtos.
+
+## 5. ROTINA OPERACIONAL
+
+Cadastrar inicialmente a seguinte rotina:
+
+1. Montagem de três módulos de bovinos Reserva Friboi.
+2. Montagem de dois módulos Seara Reserva.
+3. Montagem de um módulo de aves.
+4. Organização da faxina do setor até 08h30.
+5. Realização do retorno tendal CGO 119.
+6. Realização das avarias CGO 100.
+7. Processamento de trocas de clientes CGO 112, quando houver.
+8. Elaboração das minutas.
+9. Formalização dos e-mails de liberação dos CGOs 112 e 119.
+10. Entrega das documentações ao CA, Controle de Avarias.
+11. Verificação dos projetos JBS.
+12. Monitoramento das validades.
+
+Permitir recorrências diárias, semanais, mensais, personalizadas e tarefas eventuais.
+
+Cada tarefa deve possuir título, descrição, prioridade, responsável, prazo, frequência, evidências fotográficas, observações e histórico de conclusão.
+
+Status possíveis: pendente, em andamento, concluída, atrasada, reagendada e não aplicável.
+
+Tarefas pendentes não devem desaparecer automaticamente na mudança de dia.
+
+## 6. LIMPEZA INTELIGENTE POR IMAGEM
+
+Criar um módulo no qual o usuário consiga fotografar ou importar imagens de equipamentos e ambientes do setor.
+
+A IA deve analisar visualmente as imagens, identificar elementos e sugerir rotinas de higienização diárias, semanais e mensais.
+
+Exemplos de ambientes:
+
+- Balcões refrigerados.
+- Bancadas.
+- Câmaras frigoríficas.
+- Caixas.
+- Pisos.
+- Paredes.
+- Utensílios.
+- Equipamentos.
+- Áreas de manipulação.
+
+Permitir aprovação e edição das sugestões antes de incluí-las automaticamente no cronograma.
+
+As sugestões devem respeitar os procedimentos internos da empresa e não substituir protocolos oficiais de segurança alimentar.
+
+Permitir cadastrar fotos de antes e depois, responsáveis, horários e histórico de execução.
+
+## 7. CENTRAL DE AVARIAS
+
+Criar registros independentes para CGO 100, CGO 112 e CGO 119.
+
+Cada registro deve possuir data, código do produto, descrição, marca, peso, quantidade, unidade de medida, motivo, evidências fotográficas, responsável, observações, número da minuta e situação atual.
+
+### CGO 119 — Retorno tendal
+
+Fluxo:
+
+1. Recolher cortes impróprios.
+2. Pesar individualmente os produtos.
+3. Fotografar produto e balança com nome e peso visíveis.
+4. Cadastrar os itens.
+5. Confirmar lançamento no sistema corporativo.
+6. Elaborar minuta.
+7. Gerar e-mail solicitando liberação.
+8. Entregar documentação ao CA.
+9. Acompanhar liberação.
+
+### CGO 100 — Avarias
+
+Destinado a peças com perda de vácuo na área de venda e demais avarias aplicáveis.
+
+Permitir cadastro de produtos, pesos, quantidades, motivos e fotos.
+
+Gerar minuta e registrar entrega ao CA.
+
+Este CGO não necessita de solicitação de liberação por e-mail.
+
+### CGO 112 — Qualidade e troca de cliente
+
+Exigir registro de:
+
+- Foto do produto.
+- Foto do SIF.
+- Foto do cupom fiscal.
+- Motivo da troca.
+- Produto e quantidade.
+- Confirmação de armazenamento em caixa branca ou, na indisponibilidade, preta.
+- Encaminhamento para a área de avarias.
+- Minuta.
+- E-mail solicitando liberação.
+- Entrega ao CA.
+
+Utilizar inteligência artificial e OCR para tentar extrair nomes, pesos, códigos e demais informações das imagens.
+
+Toda informação extraída deve permitir revisão e correção humana.
+
+Não considerar uma operação lançada ou liberada no sistema corporativo sem confirmação real.
+
+## 8. AUTOMAÇÃO DE MINUTAS E E-MAILS
+
+Gerar minutas a partir dos registros cadastrados, utilizando modelos personalizáveis.
+
+Gerar automaticamente rascunhos profissionais de e-mails de solicitação de liberação dos CGOs 112 e 119.
+
+Incluir assunto, unidade, data, produtos, quantidades, motivo, observações e referência às evidências.
+
+Permitir copiar o conteúdo, exportar documentação e abrir o cliente de e-mail.
+
+O envio automático somente poderá ser implementado mediante integração autorizada.
+
+Controlar a situação da documentação, envio, resposta, liberação e entrega ao CA.
+
+## 9. PROJETO JBS
+
+Criar um módulo completo de controle dos projetos JBS.
+
+No recebimento de uma carga, cadastrar:
+
+- Data de recebimento.
+- Número da nota fiscal.
+- Identificação da carga.
+- Quantidade de pallets.
+- Quantidade de caixas.
+- Tipos de cortes.
+- Lotes.
+- Responsável.
+- Fotografias.
+- Identificação da fita amarela.
+
+Calcular automaticamente o prazo de 15 dias corridos, considerando o dia de recebimento como primeiro dia.
+
+Exemplo: recebimento em 27/11/2026 deverá ter prazo final em 11/12/2026.
+
+Permitir registrar a inspeção individual de cada caixa, verificando:
+
+- Integridade das embalagens.
+- Perda de vácuo.
+- Microbolhas.
+- Outras não conformidades.
+- Quantidades inspecionadas.
+- Quantidades pendentes.
+- Fotografias.
+- Responsável pela inspeção.
+
+Exibir progresso por caixa, pallet e carga.
+
+Permitir gerar etiqueta de identificação com data de recebimento e prazo final.
+
+Enviar alertas configuráveis com sete, três e um dia de antecedência e no dia do vencimento.
+
+Status: aguardando início, em andamento, próximo do prazo, concluído e atrasado.
+
+## 10. LEITOR INTELIGENTE DE NOTAS DE DESCARTE
+
+Permitir fotografar, escanear ou importar documentos em PDF, JPG e PNG, inclusive documentos com múltiplas páginas.
+
+Utilizar OCR e inteligência artificial para extrair os dados das notas.
+
+Filtrar apenas itens que possuam identificação TD e pertençam às seguintes linhas:
+
+- Friboi.
+- Reserva Friboi.
+- Maturatta.
+- Do Chef.
+
+Reconhecer abreviações, diferenças de escrita e descrições semelhantes, desde que sejam confirmadas pelo usuário em caso de dúvida.
+
+Extrair:
+
+- Código do produto.
+- Nome do produto.
+- Marca.
+- Identificação TD.
+- Quantidade liberada.
+- Unidade de medida.
+- Número da nota.
+- Data da liberação.
+
+Excluir produtos de outros setores que não atendam aos filtros.
+
+Apresentar uma tela de revisão com comparação entre o documento original e os dados extraídos.
+
+Nunca inventar quantidades ilegíveis.
+
+Gerar relatório profissional em PDF e formato A4 para impressão.
+
+O relatório deve conter cabeçalho da unidade, produtos, quantidades, unidades, totais separados por unidade de medida, data, responsável pela separação, identificação da prevenção e campo de assinatura.
+
+Permitir confirmar a separação, acompanhamento da prevenção e realização do descarte.
+
+Manter histórico e evitar duplicidade de notas e descartes.
+
+## 11. RADAR DE VALIDADES
+
+Permitir monitorar produtos selecionados pelo encarregado.
+
+Cadastrar:
+
+- Nome e código do produto.
+- Marca.
+- Lote.
+- Quantidade.
+- Unidade de medida.
+- Data de fabricação, se disponível.
+- Data de validade.
+- Localização.
+- Foto da etiqueta.
+- Observações.
+
+Calcular automaticamente os dias restantes.
+
+Criar alertas configuráveis para 30, 15, 7, 3 e 1 dia antes do vencimento.
+
+Destacar produtos vencidos e próximos do vencimento.
+
+Permitir registrar ações tomadas, como comunicação ao responsável, priorização de exposição quando permitida ou retirada do produto conforme procedimento interno.
+
+Manter histórico das ações.
+
+## 12. GESTÃO DE COLABORADORES
+
+Permitir cadastrar funcionários, funções, horários, folgas, férias e disponibilidade.
+
+Considerar inicialmente um quadro informado de nove pessoas contando o encarregado e um colaborador em férias, mas permitir ajuste da quantidade efetivamente disponível.
+
+Permitir delegar tarefas, distribuir responsabilidades, acompanhar conclusões e identificar atividades pendentes por colaborador.
+
+Criar perfis de acesso para encarregado e colaboradores.
+
+## 13. NOTIFICAÇÕES
+
+Criar central de notificações para:
+
+- Tarefas atrasadas.
+- Faxinas pendentes.
+- Projetos JBS próximos do vencimento.
+- Produtos próximos da validade.
+- Minutas pendentes.
+- CGOs aguardando liberação.
+- Descartes semanais.
+- Tarefas delegadas.
+
+Implementar notificações internas e, quando houver infraestrutura e permissões adequadas, notificações push no celular, inclusive com o aplicativo fechado.
+
+Permitir configurar horários e antecedência dos alertas.
+
+Evitar notificações duplicadas.
+
+## 14. RELATÓRIOS E HISTÓRICO
+
+Gerar relatórios diários, semanais e mensais contendo:
+
+- Tarefas realizadas.
+- Tarefas pendentes.
+- Avarias por CGO.
+- Quantidades de avarias.
+- Projetos JBS.
+- Produtos monitorados.
+- Descartes realizados.
+- Rotinas de limpeza.
+- Atividades por colaborador.
+
+Permitir filtros por período, produto, marca, responsável e situação.
+
+Permitir exportação em PDF e Excel.
+
+## 15. BANCO DE DADOS E SEGURANÇA
+
+Implementar banco de dados persistente para todos os módulos.
+
+Criar autenticação, controle de acesso, registro de alterações e armazenamento privado de imagens e documentos.
+
+Proteger dados pessoais presentes nos cupons fiscais e documentos internos.
+
+Permitir excluir ou ocultar informações pessoais desnecessárias.
+
+Implementar validação de formulários, tratamento de erros, estados de carregamento e recuperação de falhas.
+
+Evitar perda de informações ao atualizar ou fechar a página.
+
+## 16. REQUISITOS OBRIGATÓRIOS
+
+Não entregar apenas um protótipo visual.
+
+Todos os botões, filtros, formulários e operações devem funcionar.
+
+Implementar cadastro, consulta, edição e exclusão dos registros conforme as permissões.
+
+Utilizar dados reais cadastrados pelo usuário e identificar claramente os dados demonstrativos.
+
+Não simular funcionalidades de inteligência artificial, envio de e-mail ou integrações externas como se estivessem funcionando.
+
+Caso uma integração exija credenciais, implementar sua configuração e oferecer alternativa manual funcional.
+
+Não integrar com sistemas corporativos sem autorização.
+
+Entregar código organizado, reutilizável, responsivo e documentado.
+
+Criar instruções completas para instalação, configuração do banco de dados, execução local e publicação.
+
+Desenvolver o projeto por módulos, testar cada funcionalidade e entregar uma aplicação integrada, utilizável no dia a dia do encarregado do açougue.
