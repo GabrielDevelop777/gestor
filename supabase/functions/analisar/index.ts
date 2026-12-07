@@ -61,11 +61,12 @@ Deno.serve(async (req) => {
             if (images.length > 3)
                 return respond({ error: 'A opção Groq gratuita aceita até 3 páginas por análise. Divida o documento e tente novamente.' }, 413);
             const model = 'qwen/qwen3.8-27b';
-            const ocrCandidateLines = String(ocr || '').split(/\\r?\\n/).filter((line: string) => {
-                const normalized = line.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const ocrCandidateLines = String(ocr || '').split(/\r?\n/).filter((line: string) => {
+                const normalized = line.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
                 return normalized.includes('FRIBOI') || normalized.includes('RESERVA');
             });
-            if (String(ocr || '').length > 24000) return respond({ error: 'O texto OCR ficou muito extenso para revisar sem cortes. Separe a nota em partes e analise cada parte.' }, 413);\n            const ocrChecklist = ocrCandidateLines.map((line: string, index: number) => (index + 1) + '. ' + line).join('\\n');
+            if (String(ocr || '').length > 24000) return respond({ error: 'O texto OCR ficou muito extenso para revisar sem cortes. Separe a nota em partes e analise cada parte.' }, 413);
+            const ocrChecklist = ocrCandidateLines.map((line: string, index: number) => (index + 1) + '. ' + line).join('\n');
             console.log('[analisar] AI request start', { provider: 'groq', model, imageCount: images.length, ocrCandidates: ocrCandidateLines.length });
             const { response, body: responseBody } = await fetchTextWithTimeout('https://api.groq.com/openai/v1/chat/completions', {
                 method: 'POST',
@@ -245,7 +246,7 @@ Deno.serve(async (req) => {
             if (!produto || (!normalized.includes('FRIBOI') && !normalized.includes('RESERVA')) || !Number.isFinite(quantidade) || quantidade <= 0)
                 return [];
             return [{ produto, quantidade }];
-        }).slice(0, 200);
+        });
         return respond({ items });
     }
     catch (e) {
