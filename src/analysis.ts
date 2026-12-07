@@ -55,7 +55,16 @@ export async function runOCR(files: Attachment[], progress: (s: string) => void,
             const prepared = await prepareOCRImage(images[i]);
             const r = await worker.recognize(prepared);
             const lines = r.data.text.split(/\r?\n/);
-            const relevantLines = mode === 'descarte' ? lines.filter(isDiscardLine) : lines;
+            let relevantLines = lines;
+            if (mode === 'descarte') {
+                const keep = new Set<number>();
+                lines.forEach((line, lineIndex) => {
+                    if (isDiscardLine(line)) {
+                        for (let nearby = Math.max(0, lineIndex - 1); nearby <= Math.min(lines.length - 1, lineIndex + 1); nearby++) keep.add(nearby);
+                    }
+                });
+                relevantLines = lines.filter((_, lineIndex) => keep.has(lineIndex));
+            }
             result.push(`--- Página ${i + 1} ---\n${relevantLines.join(String.fromCharCode(10))}`);
         }
         return result.join('\n\n');
@@ -64,9 +73,34 @@ export async function runOCR(files: Attachment[], progress: (s: string) => void,
         await worker.terminate();
     }
 }
+
+async function zoomProductTable(source: string): Promise<string[]> {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    const slices: string[] = [];
+    const bandHeight = Math.ceil(image.naturalHeight * 0.42);
+    const step = Math.floor(image.naturalHeight * 0.30);
+    for (let index = 0; index < 3; index++) {
+        const y = Math.min(index * step, image.naturalHeight - bandHeight);
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth;
+        canvas.height = bandHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw Error('Canvas indisponível para ampliar as linhas da nota.');
+        ctx.filter = 'grayscale(1) contrast(1.15) brightness(1.03)';
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(image, 0, y, image.naturalWidth, bandHeight, 0, 0, canvas.width, canvas.height);
+        slices.push(canvas.toDataURL('image/jpeg', .9));
+    }
+    return slices;
+}
+
 export async function runAI(mode: 'limpeza' | 'descarte' | 'avarias', files: Attachment[], ocr: string) {
     if (!supabase) throw Error("Configure Supabase e a funcao analisar para usar IA.");
-    const images = await imagesFrom(files);
+    let images = await imagesFrom(files);
+    if (mode === 'descarte' && images.length === 1) images = await zoomProductTable(images[0]);
     if (images.length > 20) throw Error("Limite de 20 imagens por analise.");
     let timeoutId: number | undefined;
     const request = supabase.functions.invoke('analisar', { body: { mode, images, ocr } });
