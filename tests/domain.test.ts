@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {addDays,daysLeft,initialTasks,recurring,isDiscardLine,status,nextDate,createEntry} from '../src/domain.ts';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {addDays,daysLeft,initialTasks,recurring,isDiscardLine,status,nextDate,createEntry} from '../src/domain/model.ts';
 test('JBS inclui o dia de recebimento',()=>assert.equal(addDays('2026-11-27',14),'2026-12-11'));
 test('prazo em dias corridos',()=>assert.equal(daysLeft('2026-12-11','2026-11-27'),14));
 test('12 tarefas iniciais e faxina 08:30',()=>{const tasks=initialTasks('2026-11-29');assert.equal(tasks.length,12);assert.equal(tasks[3].data.hora,'08:30')});
