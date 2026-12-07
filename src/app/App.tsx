@@ -6,7 +6,7 @@ import { meta, defaults, validate, displayValue, dueOf } from '../domain/schema'
 import { supabase, localRead, localWrite, loadCloud, cloudSave, cloudDelete, toAttachment, attachmentUrl } from '../services/storage';
 import { emailDraft, minuta, discardPDF, reportPDF, exportExcel, labelPDF } from '../services/reports';
 import { runAI, runOCR } from '../features/analysis/analysis.service';
-import { Badge, Btn, Empty, Modal, Attachments } from '../components/ui/Primitives';
+import { badgeClass, Badge, Btn, Empty, Modal, Attachments } from '../components/ui/Primitives';
 import { RecordEditor } from '../features/records/RecordEditor';
 import { AnalysisModal } from '../features/analysis/AnalysisModal';
 import { Auth, ResetPassword } from '../features/auth/Auth';
