@@ -4,6 +4,7 @@ import type { Kind, Entry, RecordData, Attachment } from '../../domain/model';
 import { addDays, brDate, createEntry, editEntry, status, titleOf } from '../../domain/model';
 import { defaults, meta, validate } from '../../domain/schema';
 import { Attachments, Btn, Modal } from '../../components/ui/Primitives';
+import { toAttachment } from '../../services/storage';
 import { errorText } from '../../utils/errors';
 
 export function RecordEditor({ kind, record, prefill, entries, save, close }: {

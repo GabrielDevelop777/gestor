@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
-import { ClipboardCheck, FileText, X } from 'lucide-react';
+import { useEffect, type ReactNode } from 'react';
+import { ClipboardCheck, FileText, Plus, X } from 'lucide-react';
 import type { Attachment } from '../../domain/model';
 import { attachmentUrl } from '../../services/storage';
 
-const badgeClass = (s: string) => /Atrasad|Vencido|Urgente|Não conforme/.test(s) ? 'danger' : /Pendente|Próximo|Aguardando|Alta|Férias/.test(s) ? 'warning' : /Conclu|Disponível|Liberado|Descartado|Finalizado|Íntegra/.test(s) ? 'success' : 'neutral';
+export const badgeClass = (s: string) => /Atrasad|Vencido|Urgente|Não conforme/.test(s) ? 'danger' : /Pendente|Próximo|Aguardando|Alta|Férias/.test(s) ? 'warning' : /Conclu|Disponível|Liberado|Descartado|Finalizado|Íntegra/.test(s) ? 'success' : 'neutral';
 export const Badge = ({ value }: {
     value: string;
 }) => <span className={'badge ' + badgeClass(value)}><span />{value}</span>;
