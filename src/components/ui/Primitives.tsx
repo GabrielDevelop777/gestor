@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { ClipboardCheck, FileText, X } from 'lucide-react';
+import { useEffect, type ReactNode } from 'react';
+import { ClipboardCheck, FileText, Plus, X } from 'lucide-react';
 import type { Attachment } from '../../domain/model';
 import { attachmentUrl } from '../../services/storage';
 
