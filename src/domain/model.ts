@@ -106,13 +106,7 @@ export function getAlerts(entries: Entry[], date = today()): Alert[] {
                 add(titleOf(e), d < 0 ? 'Produto vencido' : `${d} dia(s) para vencer`, d < 0 ? 'danger' : 'warning', 'validade');
         }
         ;
-        if (e.kind === 'avarias') {
-            if (!str(e, 'minuta'))
-                add(titleOf(e), 'Minuta pendente', 'warning', 'minuta');
-            if (str(e, 'cgo') !== '100' && !e.data.liberado)
-                add(titleOf(e), 'CGO ' + str(e, 'cgo') + ' aguardando liberação confirmada', 'warning', 'liberacao');
-        }
-        ;
+
         if (e.kind === 'descarte' && str(e, 'status') !== 'Descartado')
             add(titleOf(e), 'Descarte pendente', 'info', 'descarte');
         if (e.kind === 'limpeza' && str(e, 'status') !== 'Concluída')
