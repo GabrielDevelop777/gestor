@@ -1,6 +1,6 @@
 import { supabase } from '../../services/storage';
 import type { Attachment } from '../../domain/model';
-import { isDiscardLine } from './domain';
+import { isDiscardLine } from '../../domain/model';
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
