@@ -49,18 +49,9 @@ O modo local e o modo conectado usam bases separadas. Não há migração autom�
 
 OCR é executado com Tesseract.js (português e inglês); PDF.js renderiza páginas de PDFs no navegador. A análise aceita JPG, PNG e PDF multipágina (até 20 páginas e 15 MB por arquivo; função IA também limita volume total). Importe a foto ou use a captura de câmera traseira em celular compatível. Em desktop o navegador pode abrir o seletor em vez da câmera. OCR não garante reconhecimento perfeito; compare texto, documentos e quantidades. Linhas TD preliminares são filtradas por marca; abreviações duvidosas precisam de revisão.
 
-A IA multimodal é uma integração real opcional, sem resultados simulados. Requer uma conta/API autorizada e credenciais próprias; o modelo padrão é `gpt-4o-mini`, configurável para um modelo compatível com entrada de imagem e JSON. Instale/configure o CLI do Supabase e execute:
+A análise de notas pode usar Groq com o modelo multimodal Qwen 3.8 27B, que tem nível gratuito e não exige créditos OpenAI. Crie uma chave em [Groq Console](https://console.groq.com/keys); no Supabase, abra **Edge Functions > Secrets**, adicione `GROQ_API_KEY`, cole a chave e salve. Para notas, a função prioriza Groq quando esse segredo existe; o nível gratuito aceita até 3 páginas por chamada e possui limites de uso. Também é possível configurar `GEMINI_API_KEY` como alternativa ou `OPENAI_API_KEY`. Não coloque chaves em `VITE_*`, no navegador nem no Git.
 
-```powershell
-npx supabase login
-npx supabase link --project-ref SEU_PROJECT_REF
-npx supabase secrets set OPENAI_API_KEY=SUA_CHAVE_OPENAI
-npx supabase secrets set OPENAI_MODEL=gpt-4o-mini
-npx supabase functions deploy analisar
-```
-
-A função verifica sessão e perfil. O documento é enviado a um serviço externo quando o usuário escolhe análise IA; obtenha autorização da empresa, oculte dados pessoais antes do envio e confira política de retenção do fornecedor. O OCR local/manual continua disponível sem IA. A IA fornece sugestões, nunca confirma lançamento, envio, descarte ou liberação. Cada sugestão deve ser aberta, conferida e salva individualmente. A limpeza deve obedecer aos procedimentos de segurança alimentar da empresa.
-
+A documentação da Groq diz que, por padrão, os dados de inferência não são retidos, mas podem ser registrados por até 30 dias para confiabilidade/abuso; confira as [regras de dados](https://console.groq.com/docs/your-data) e obtenha autorização da empresa antes de enviar notas. O OCR local/manual continua disponível sem chave ou cobrança, mas requer conferência humana e pode errar tabelas densas. A análise externa só acontece quando o usuário escolhe IA; a função verifica sessão e perfil. A IA não confirma lançamento, envio, descarte ou liberação: revise cada sugestão antes de salvar.
 ## 4. Recursos implementados no código
 
 | Módulo | Operações |
