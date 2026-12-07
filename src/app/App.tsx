@@ -52,10 +52,6 @@ export default function App() {
     } | null>(null);
     const [detail, setDetail] = useState<Entry | null>(null);
     const [analysis, setAnalysis] = useState<'descarte' | 'avarias' | null>(null);
-    const [draft, setDraft] = useState<{
-        subject: string;
-        body: string;
-    } | null>(null);
     const [calendar, setCalendar] = useState(today().slice(0, 7));
     const [from, setFrom] = useState(addDays(today(), -6));
     const [to, setTo] = useState(today());
