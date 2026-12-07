@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
                 const normalized = line.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
                 return normalized.includes('FRIBOI') || normalized.includes('RESERVA');
             });
-            const ocrChecklist = JSON.stringify(ocrCandidateLines.map((line: string, index: number) => (index + 1) + '. ' + line)).slice(0, 8000);
+            if (String(ocr || '').length > 24000) return respond({ error: 'O texto OCR ficou muito extenso para revisar sem cortes. Separe a nota em partes e analise cada parte.' }, 413);\n            const ocrChecklist = ocrCandidateLines.map((line: string, index: number) => (index + 1) + '. ' + line).join('\\n');
             console.log('[analisar] AI request start', { provider: 'groq', model, imageCount: images.length, ocrCandidates: ocrCandidateLines.length });
             const { response, body: responseBody } = await fetchTextWithTimeout('https://api.groq.com/openai/v1/chat/completions', {
                 method: 'POST',
@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
                     messages: [
                         { role: 'system', content: system },
                         { role: 'user', content: [
-                            { type: 'text', text: 'Leia a imagem completa da primeira à última linha e confira todas as linhas candidatas do OCR. Inclua cada item legível Reserva/Friboi com a quantidade QTD da mesma linha; ignore códigos, pesos e valores; mantenha itens repetidos quando forem linhas distintas e omita somente quando produto ou quantidade forem ilegíveis. OCR candidato (pode conter erros; use como checklist): ' + ocrChecklist },
+                            { type: 'text', text: 'Use a lista OCR como checklist obrigatório, percorrendo cada linha candidata na ordem e sem pular linhas. Confira nome e quantidade na imagem original, mantendo itens repetidos quando aparecerem em linhas diferentes. Se uma linha candidata estiver ilegível, não a invente; a resposta precisa contemplar todas as demais linhas legíveis. OCR candidato (pode conter erros; use como checklist): ' + ocrChecklist },
                             ...images.map((url: string) => ({ type: 'image_url', image_url: { url } }))
                         ] }
                     ],
