@@ -1,11 +1,17 @@
-import { useState, useEffect, useMemo, useRef, type FormEvent, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { LayoutDashboard, ListChecks, Sparkles, PackageMinus, Boxes, ScanLine, CalendarClock, Users, ChartNoAxesCombined, Settings, Bell, Menu, PanelLeftClose, Plus, Search, ChevronRight, ArrowUpRight, CheckCircle2, Clock3, TriangleAlert, CalendarDays, ClipboardCheck, Camera, FileText, Download, Edit3, Trash2, X, Mail, Copy, LogOut, RefreshCw, ShieldCheck, Wifi, WifiOff, Image, FileSpreadsheet, ChevronLeft, Check, Eye, MoreHorizontal } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
-import { type Kind, type Entry, type RecordData, type Attachment, type Alert, today, nowTime, brDate, addDays, daysLeft, initialTasks, recurring, createEntry, editEntry, status, str, num, titleOf, terminal, getAlerts, isDiscardLine, UNIT } from './domain';
-import { meta, defaults, validate, displayValue, dueOf } from './schema';
-import { supabase, localRead, localWrite, loadCloud, cloudSave, cloudDelete, toAttachment, attachmentUrl } from './storage';
-import { emailDraft, minuta, discardPDF, reportPDF, exportExcel, labelPDF } from './reports';
-import { runAI, runOCR } from './analysis';
+import { type Kind, type Entry, type RecordData, type Attachment, type Alert, today, nowTime, brDate, addDays, daysLeft, initialTasks, recurring, createEntry, editEntry, status, str, num, titleOf, terminal, getAlerts, isDiscardLine, UNIT } from '../domain/model';
+import { meta, defaults, validate, displayValue, dueOf } from '../domain/schema';
+import { supabase, localRead, localWrite, loadCloud, cloudSave, cloudDelete, toAttachment, attachmentUrl } from '../services/storage';
+import { emailDraft, minuta, discardPDF, reportPDF, exportExcel, labelPDF } from '../services/reports';
+import { runAI, runOCR } from '../features/analysis/analysis.service';
+import { Badge, Btn, Empty, Modal, Attachments } from '../components/ui/Primitives';
+import { RecordEditor } from '../features/records/RecordEditor';
+import { AnalysisModal } from '../features/analysis/AnalysisModal';
+import { Auth } from '../features/auth/Auth';
+import { MfaGate } from '../features/auth/MfaGate';
+import { errorText } from '../utils/errors';
 type Page = 'dashboard' | 'calendario' | 'notificacoes' | 'relatorios' | Kind;
 const NAV: readonly {
     group: string;
@@ -16,201 +22,7 @@ const NAV: readonly {
     ])[];
 }[] = [{ group: 'OPERAÇÃO', items: [['dashboard', 'Visão geral', LayoutDashboard], ['tarefas', 'Rotina operacional', ListChecks], ['calendario', 'Calendário', CalendarDays], ['limpeza', 'Limpeza inteligente', Sparkles]] }, { group: 'CONTROLE DO SETOR', items: [['avarias', 'Central de avarias', PackageMinus], ['jbs', 'Projetos JBS', Boxes], ['descarte', 'Notas de descarte', ScanLine], ['validades', 'Radar de validades', CalendarClock]] }, { group: 'GESTÃO', items: [['equipe', 'Colaboradores', Users], ['relatorios', 'Relatórios', ChartNoAxesCombined], ['notificacoes', 'Notificações', Bell], ['config', 'Configurações', Settings]] }] as const;
 const pageTitle = (p: Page) => NAV.flatMap(g => [...g.items]).find(x => x[0] === p)?.[1] || 'Inspeções JBS';
-const badgeClass = (s: string) => /Atrasad|Vencido|Urgente|Não conforme/.test(s) ? 'danger' : /Pendente|Próximo|Aguardando|Alta|Férias/.test(s) ? 'warning' : /Conclu|Disponível|Liberado|Descartado|Finalizado|Íntegra/.test(s) ? 'success' : 'neutral';
-const Badge = ({ value }: {
-    value: string;
-}) => <span className={'badge ' + badgeClass(value)}><span />{value}</span>;
-const Btn = ({ children, onClick, variant = 'secondary', disabled = false, type = 'button' }: {
-    children: ReactNode;
-    onClick?: () => void;
-    variant?: string;
-    disabled?: boolean;
-    type?: 'button' | 'submit';
-}) => <button type={type} className={'btn ' + variant} onClick={onClick} disabled={disabled}>{children}</button>;
-const Empty = ({ text = 'Nenhum registro encontrado.', action }: {
-    text?: string;
-    action?: () => void;
-}) => <div className="empty"><div className="empty-icon"><ClipboardCheck size={26} /></div><strong>{text}</strong><span>Os registros cadastrados aparecerão aqui.</span>{action && <Btn onClick={action}><Plus size={16} />Cadastrar agora</Btn>}</div>;
-function Modal({ title, subtitle, children, close, wide = false }: {
-    title: string;
-    subtitle?: string;
-    children: ReactNode;
-    close: () => void;
-    wide?: boolean;
-}) {
-    useEffect(() => {
-        const on = (e: KeyboardEvent) => {
-            if (e.key === 'Escape')
-                close();
-        }; window.addEventListener('keydown', on); return () => window.removeEventListener('keydown', on);
-    }, [close]); return <div className="overlay" onMouseDown={e => {
-        if (e.target === e.currentTarget)
-            close();
-    }}><section className={'modal ' + (wide ? 'wide' : '')} role="dialog" aria-modal="true" aria-label={title}><div className="modal-head"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><button className="icon-btn" onClick={close} aria-label="Fechar"><X /></button></div>{children}</section></div>;
-}
-function Attachments({ items, remove }: {
-    items: Attachment[];
-    remove?: (i: number) => void;
-}) {
-    return <div className="attachments">{items.map((f, i) => <div className="attachment" key={f.name + i}>{f.type.startsWith('image/') && f.data ? <img src={f.data} alt={f.name} /> : <FileText size={20} />}<button type="button" onClick={async () => {
-        try {
-            const u = await attachmentUrl(f);
-            if (u.startsWith('data:')) {
-                const blob = await (await fetch(u)).blob();
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = f.name;
-                a.click();
-                setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-            }
-            else
-                window.open(u, '_blank', 'noopener,noreferrer');
-        }
-        catch (e) {
-            alert(String(e));
-        }
-    }}>{f.name}</button>{remove && <button type="button" className="icon-btn" aria-label="Remover arquivo" onClick={() => remove(i)}><X size={14} /></button>}</div>)}</div>;
-}
-function Editor({ kind, record, prefill, entries, save, close }: {
-    kind: Kind;
-    record?: Entry;
-    prefill?: RecordData;
-    entries: Entry[];
-    save: (e: Entry) => Promise<void>;
-    close: () => void;
-}) {
-    const [data, setData] = useState<RecordData>(() => ({ ...defaults(kind), ...record?.data, ...prefill })); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const set = (key: string, value: RecordData[string]) => setData(p => ({ ...p, [key]: value })); async function submit(e: FormEvent) {
-        e.preventDefault(); let next = { ...data }; if (kind === 'tarefas' && next.frequencia !== 'Eventual' && !next.serie)
-            next.serie = crypto.randomUUID(); if (kind === 'tarefas' && next.frequencia === 'Eventual')
-            next.serie = ''; if (kind === 'tarefas' && next.status === 'Concluída' && !next.conclusao)
-            next.conclusao = new Date().toISOString(); if (kind === 'tarefas' && next.status !== 'Concluída')
-            next.conclusao = ''; const error = validate(kind, next, entries, record?.id); if (error) {
-                setErr(error);
-                return;
-            } setBusy(true); try {
-                await save(record ? editEntry(record, next) : createEntry(kind, next));
-                close();
-            }
-        catch (e) {
-            setErr(errorText(e));
-        }
-        finally {
-            setBusy(false);
-        }
-    } return <Modal title={record ? 'Editar ' + meta[kind].single : 'Novo ' + meta[kind].single} subtitle={meta[kind].description} close={close} wide><form onSubmit={submit}><div className="form-grid">{meta[kind].fields.filter(f => !(kind === 'avarias' && data.cgo !== '112' && ['sif', 'cupom', 'caixa', 'encaminhado'].includes(f.key)) && !(kind === 'avarias' && data.cgo === '100' && ['emailEnviado', 'liberado', 'resposta'].includes(f.key)) && !(f.key === 'intervalo' && data.frequencia !== 'Personalizada')).map(f => {
-        const v = data[f.key] ?? ''; return <label key={f.key} className={'field ' + (f.wide ? 'span2' : '')}><span>{f.label}{f.required && <b> *</b>}</span>{f.type === 'files' ? <><div className="file-zone"><Camera size={18} /><span>Fotografar ou importar</span><input type="file" accept={f.accept} multiple onChange={async (e) => {
-            try {
-                const files = await Promise.all(Array.from(e.target.files || []).map(toAttachment));
-                set(f.key, [...(Array.isArray(v) ? v : []), ...files]);
-                setErr('');
-            }
-            catch (e) {
-                setErr(errorText(e));
-            } e.target.value = '';
-        }} /></div><Attachments items={Array.isArray(v) ? v : []} remove={i => set(f.key, (v as Attachment[]).filter((_, j) => i !== j))} /></> : f.type === 'check' ? <div className="check-field"><input type="checkbox" checked={Boolean(v)} onChange={e => set(f.key, e.target.checked)} />Confirmado manualmente</div> : f.type === 'textarea' ? <textarea value={String(v)} onChange={e => set(f.key, e.target.value)} required={f.required} /> : f.type === 'select' ? <select value={String(v)} required={true} onChange={e => set(f.key, e.target.value)}>{!v && <option value="">Confirme a opção</option>}{f.options?.map(o => <option key={o}>{o}</option>)}</select> : kind === 'inspecoes' && f.key === 'projeto' ? <select required value={String(v)} onChange={e => set(f.key, e.target.value)}><option value="">Selecione a carga</option>{entries.filter(e => e.kind === 'jbs').map(e => <option key={e.id} value={e.id}>{titleOf(e)}</option>)}</select> : <><input type={f.type || 'text'} value={String(v)} required={f.required} min={f.type === 'number' ? 0 : undefined} step={f.type === 'number' ? 'any' : undefined} list={f.key === 'responsavel' ? 'responsaveis' : undefined} onChange={e => set(f.key, e.target.value)} />{f.key === 'responsavel' && <datalist id="responsaveis"><option>Encarregado</option>{entries.filter(e => e.kind === 'equipe').map(e => <option key={e.id}>{titleOf(e)}</option>)}</datalist>}</>}</label>;
-    })}{kind === 'jbs' && data.recebimento && <div className="info span2"><CalendarDays size={18} />Prazo final calculado: <strong>{brDate(addDays(String(data.recebimento), 14))}</strong></div>}{kind === 'limpeza' && <div className="info span2">Aprovar conforme procedimentos internos e protocolos oficiais de segurança alimentar.</div>}</div>{err && <div className="error">{err}</div>}<div className="modal-foot"><Btn onClick={close}>Cancelar</Btn><Btn type="submit" variant="primary" disabled={busy}>{busy ? 'Salvando…' : 'Salvar registro'}<Check size={17} /></Btn></div></form></Modal>;
-}
 function completionDate(e: Entry) { const value = str(e, 'conclusao'); return value ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value)) : ''; }
-function errorText(e: unknown) { return e instanceof Error ? e.message : typeof e === 'object' && e !== null && 'message' in e ? String(e.message) : String(e); }
-function AnalysisModal({ kind, close, review }: {
-    kind: 'limpeza' | 'descarte' | 'avarias';
-    close: () => void;
-    review: (data: RecordData) => void;
-}) {
-    const [files, setFiles] = useState<Attachment[]>([]); const [ocr, setOCR] = useState(''); const [results, setResults] = useState<Record<string, unknown>[]>([]); const [busy, setBusy] = useState(''); const [err, setErr] = useState(''); const [selected, setSelected] = useState<number[]>([]); const [original, setOriginal] = useState(0); const [previewUrl, setPreviewUrl] = useState(''); useEffect(() => {
-        const file = files[original]; if (!file?.data) {
-            setPreviewUrl('');
-            return;
-        } let active = true; let url = ''; fetch(file.data).then(r => r.blob()).then(blob => {
-            if (active) {
-                url = URL.createObjectURL(blob);
-                setPreviewUrl(url);
-            }
-        }).catch(() => setPreviewUrl('')); return () => {
-            active = false; if (url)
-                URL.revokeObjectURL(url);
-        };
-    }, [files, original]); async function process(ai: boolean) {
-        setErr(''); setBusy(ai ? 'Lendo documento e conferindo produto e quantidade…' : 'Preparando a imagem e executando OCR…'); try {
-            if (ai) {
-                const ocrText = ocr.trim() ? ocr : await runOCR(files, setBusy, kind);
-                if (!ocr.trim()) setOCR(ocrText);
-                const r = await runAI(kind, files, ocrText);
-                setResults(r);
-                setSelected([]);
-            }
-            else
-                setOCR(await runOCR(files, setBusy, kind));
-        }
-        catch (e) {
-            setErr(errorText(e));
-        }
-        finally {
-            setBusy('');
-        }
-    } function prepare(i: number) { const item = results[i] || {}; const clean = Object.fromEntries(Object.entries(item).filter(([k, v]) => meta[kind].fields.some(f => f.key === k) && ['string', 'number', 'boolean'].includes(typeof v))) as RecordData; review({ ...clean, ...(kind === 'descarte' ? { documentos: files, identificacao: 'TD', marca: typeof item.marca === 'string' && meta.descarte.fields.find(f => f.key === 'marca')?.options?.includes(item.marca) ? item.marca : '', unidade: typeof item.unidade === 'string' ? item.unidade : '', data: typeof item.data === 'string' ? item.data : '', quantidade: typeof item.quantidade === 'number' || typeof item.quantidade === 'string' ? item.quantidade : '' } : kind === 'limpeza' ? { antes: files } : { evidencias: files }) }); } return <Modal title={kind === 'descarte' ? 'Leitor inteligente de notas' : kind === 'limpeza' ? 'Analisar ambiente por imagem' : 'Leitura de evidências'} subtitle="OCR real e análise multimodal opcional. Nenhum dado é salvo automaticamente." close={close} wide><div className="analysis-body"><div className="file-zone large"><Camera size={28} /><strong>Importar imagens ou PDF</strong><small>Até 15 MB por arquivo • JPG, PNG e PDF</small><input type="file" multiple accept="image/*,application/pdf" onChange={async (e) => {
-        try {
-            const list = await Promise.all(Array.from(e.target.files || []).map(toAttachment));
-            setFiles(p => [...p, ...list]);
-        }
-        catch (e) {
-            setErr(errorText(e));
-        }
-    }} /></div><div className="file-zone"><Camera size={18} />Abrir câmera traseira<input type="file" accept="image/*" capture="environment" onChange={async (e) => {
-        try {
-            const f = e.target.files?.[0];
-            if (f) {
-                const a = await toAttachment(f);
-                setFiles(p => [...p, a]);
-            }
-        }
-        catch (e) {
-            setErr(errorText(e));
-        }
-    }} /></div><Attachments items={files} remove={i => { setFiles(p => p.filter((_, j) => j !== i)); setOriginal(0); }} />{files.length > 0 && <div className="original-preview"><label className="field">Documento original para conferência<select value={original} onChange={e => setOriginal(Number(e.target.value))}>{files.map((f, i) => <option key={i} value={i}>{f.name}</option>)}</select></label>{previewUrl && (files[original]?.type === 'application/pdf' ? <iframe src={previewUrl} title="Documento original" /> : <img src={previewUrl} alt="Documento original" />)}</div>}<div className="split-actions"><Btn disabled={!files.length || !!busy} onClick={() => void process(false)}><ScanLine size={16} />{kind === 'descarte' ? 'Conferir texto OCR' : 'Executar OCR'}</Btn><Btn variant="primary" disabled={!files.length || !!busy || !supabase} onClick={() => void process(true)}><Sparkles size={16} />{kind === 'descarte' ? 'Extrair nome e quantidade' : 'Analisar com IA'}</Btn></div>{!supabase && <div className="info">{kind === 'descarte' ? 'O OCR local mostra texto bruto. Para extrair somente produto e quantidade, configure o serviço de análise.' : 'IA desativada: configure Supabase e a Edge Function. OCR e cadastro manual continuam disponíveis.'}</div>}{busy && <div className="info">{busy}</div>}{err && <div className="error">{err}</div>}<label className="field"><span>{kind === 'descarte' ? 'Texto OCR bruto para conferência — não é a extração final' : 'Texto OCR para conferência'}</span><textarea rows={7} value={ocr} onChange={e => setOCR(e.target.value)} placeholder="Texto do documento, para conferência manual" /></label>{kind === 'descarte' && ocr && <div className="panel small-panel"><h3>Linhas candidatas do OCR (texto bruto)</h3>{ocr.split('\n').filter(isDiscardLine).map((line, i) => <p key={i} className="ocr-line">{line}</p>)}<small>Este texto é apenas uma pista: códigos, pesos e preços podem aparecer aqui. Use “Extrair nome e quantidade” para ler a tabela.</small></div>}{results.length > 0 && <div className="panel small-panel"><h3>{kind === 'descarte' ? 'Produtos e quantidades extraídos' : 'Sugestões para revisão'} ({results.length})</h3>{results.map((r, i) => <div className="result" key={i}><pre>{JSON.stringify(r, null, 2)}</pre><Btn onClick={() => { setSelected(p => [...p, i]); prepare(i); }}>{selected.includes(i) ? 'Revisar novamente' : 'Revisar e cadastrar'}</Btn></div>)}</div>}<Btn onClick={() => review(kind === 'descarte' ? { documentos: files } : kind === 'limpeza' ? { antes: files } : { evidencias: files })}><Plus size={16} />Cadastrar manualmente</Btn><small className="muted">Envie apenas documentos autorizados. O serviço de IA recebe as imagens; oculte dados pessoais desnecessários antes do envio.</small></div></Modal>;
-}
-function Auth({ onSession }: {
-    onSession: (s: Session) => void;
-}) {
-    const [mode, setMode] = useState<'login' | 'register' | 'recover'>('login'); const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [err, setErr] = useState(''); const [notice, setNotice] = useState(''); const [busy, setBusy] = useState(false);
-    const submit = async (e: FormEvent) => {
-        e.preventDefault(); setErr(''); setNotice(''); setBusy(true);
-        try {
-            if (mode === 'recover') {
-                const { error } = await supabase!.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
-                if (error) throw error;
-                setNotice('Se este e-mail estiver cadastrado, você receberá um link para redefinir a senha.');
-            } else if (mode === 'register') {
-                const unitId = import.meta.env.VITE_AUTH_UNIT_ID as string | undefined;
-                if (!unitId) throw Error('O cadastro ainda não está configurado. Peça ao administrador para concluir a configuração da unidade.');
-                const { data, error } = await supabase!.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim(), access_request: true, requested_unit_id: unitId } } });
-                if (error) throw error;
-                if (data.session) onSession(data.session);
-                else setNotice('Solicitação enviada. Confirme seu e-mail e aguarde a aprovação do encarregado antes de entrar.');
-            } else {
-                const { data, error } = await supabase!.auth.signInWithPassword({ email: email.trim(), password });
-                if (error) throw error;
-                if (data.session) onSession(data.session);
-            }
-        } catch (error) {
-            const message = errorText(error);
-            setErr(mode === 'register' && /signups? not allowed|signups? disabled/i.test(message)
-                ? 'O Supabase está bloqueando novos cadastros. O administrador precisa habilitar cadastro por e-mail no projeto para receber solicitações pendentes.'
-                : message);
-        } finally { setBusy(false); }
-    };
-    return <div className="auth"><div className="auth-card"><div className="brand-mark"><ClipboardCheck /></div><h1>Gestor de Açougue Pro</h1><p>DOM Atacadista · Santa Cruz da Serra</p>{mode === 'register' && <p>Crie seu acesso e aguarde a aprovação do encarregado.</p>}<form onSubmit={submit}>{mode === 'register' && <label className="field">Nome completo<input autoComplete="name" required maxLength={120} value={name} onChange={e => setName(e.target.value)} /></label>}<label className="field">E-mail<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>{mode !== 'recover' && <label className="field">Senha<input type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={8} required value={password} onChange={e => setPassword(e.target.value)} /></label>}{err && <div className="error" role="alert">{err}</div>}{notice && <div className="info" role="status">{notice}</div>}<Btn type="submit" variant="primary" disabled={busy}>{busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : mode === 'register' ? 'Solicitar acesso' : 'Enviar link de redefinição'}</Btn></form><div className="auth-links">{mode === 'login' ? <><button type="button" onClick={() => { setErr(''); setNotice(''); setMode('recover'); }}>Esqueci minha senha</button><button type="button" onClick={() => { setErr(''); setNotice(''); setMode('register'); }}>Criar conta e solicitar acesso</button></> : <button type="button" onClick={() => { setErr(''); setNotice(''); setMode('login'); }}>Voltar para entrar</button>}</div><small>Novas contas só acessam a unidade após aprovação do encarregado.</small></div></div>;
-}
-function ResetPassword({ onDone }: { onDone: () => void }) {
-    const [password, setPassword] = useState(''); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
-    return <div className="auth"><div className="auth-card"><div className="brand-mark"><ShieldCheck /></div><h1>Defina uma nova senha</h1><p>Escolha uma senha com pelo menos 8 caracteres.</p><form onSubmit={async e => { e.preventDefault(); setError(''); setBusy(true); try { const { error } = await supabase!.auth.updateUser({ password }); if (error) throw error; onDone(); } catch (error) { setError(errorText(error)); } finally { setBusy(false); } }}><label className="field">Nova senha<input type="password" autoComplete="new-password" minLength={8} required value={password} onChange={e => setPassword(e.target.value)} /></label>{error && <div className="error" role="alert">{error}</div>}<Btn type="submit" variant="primary" disabled={busy}>{busy ? 'Salvando…' : 'Salvar nova senha'}</Btn></form></div></div>;
-}
-function MfaGate({ mode, factorId, onVerified }: { mode: 'enroll' | 'challenge'; factorId?: string; onVerified: () => void }) {
-    const [code, setCode] = useState(''); const [qr, setQr] = useState(''); const [secret, setSecret] = useState(''); const [factor, setFactor] = useState(factorId || ''); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
-    useEffect(() => { if (mode !== 'enroll') return; void supabase!.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Gestor de Açougue Pro' }).then(({ data, error }) => { if (error) setError(error.message); else { setFactor(data.id); setQr(data.totp.qr_code); setSecret(data.totp.secret); } }); }, [mode]);
-    async function verify(e: FormEvent) { e.preventDefault(); setError(''); setBusy(true); try { const challenge = await supabase!.auth.mfa.challenge({ factorId: factor }); if (challenge.error) throw challenge.error; const result = await supabase!.auth.mfa.verify({ factorId: factor, challengeId: challenge.data.id, code: code.replace(/\s/g, '') }); if (result.error) throw result.error; onVerified(); } catch (error) { setError(errorText(error)); } finally { setBusy(false); } }
-    return <div className="auth"><div className="auth-card"><div className="brand-mark"><ShieldCheck /></div><h1>{mode === 'enroll' ? 'Ative a verificação em duas etapas' : 'Confirme sua identidade'}</h1><p>{mode === 'enroll' ? 'Escaneie o QR code com um aplicativo autenticador e digite o código de 6 dígitos.' : 'Digite o código de 6 dígitos do seu aplicativo autenticador.'}</p>{qr && <div className="mfa-qr"><img src={qr} alt="QR code para configurar autenticação TOTP"/><small>Chave manual: {secret}</small></div>}<form onSubmit={verify}><label className="field">Código autenticador<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,8}" minLength={6} maxLength={8} required value={code} onChange={e => setCode(e.target.value)} /></label>{error && <div className="error" role="alert">{error}</div>}<Btn type="submit" variant="primary" disabled={busy || !factor}>{busy ? 'Verificando…' : 'Verificar e continuar'}</Btn></form><small>O acesso aos dados só é liberado após esta verificação.</small></div></div>;
-}
 export default function App() {
     const [page, setPage] = useState<Page>('dashboard');
     const [entries, setEntries] = useState<Entry[]>([]);
@@ -445,7 +257,7 @@ export default function App() {
         {analysis && <AnalysisModal kind={analysis} close={() => {
             if (!editor)
                 setAnalysis(null);
-        }} review={data => { setEditor({ kind: analysis, prefill: data }); }} />}{editor && <Editor key={editor.record?.id || editor.kind} {...editor} entries={entries} save={save} close={() => setEditor(null)} />}{detail && <Modal title={titleOf(detail)} subtitle={meta[detail.kind].title} close={() => setDetail(null)} wide><div className="detail-body"><Badge value={status(detail)} /><div className="detail-grid">{meta[detail.kind].fields.map(f => <div key={f.key} className={f.wide ? 'span2' : ''}><small>{f.label}</small>{f.type === 'files' ? <Attachments items={Array.isArray(detail.data[f.key]) ? detail.data[f.key] as Attachment[] : []} /> : <strong>{displayValue(detail, f.key)}</strong>}</div>)}</div>{detail.kind === 'jbs' && (() => { const inspected = entries.filter(e => e.kind === 'inspecoes' && str(e, 'projeto') === detail.id); const pallets = [...new Set(inspected.map(e => str(e, 'pallet')))]; return <div className="panel small-panel"><h3>Inspeções da carga</h3><p>Prazo: {brDate(dueOf(detail))} · {inspected.length}/{num(detail, 'caixas')} caixas · {Math.max(0, num(detail, 'caixas') - inspected.length)} pendentes</p><div className="progress"><i style={{ width: `${Math.min(100, inspected.length / Math.max(1, num(detail, 'caixas')) * 100)}%` }} /></div>{pallets.map(p => <p key={p}>Pallet {p}: {inspected.filter(e => str(e, 'pallet') === p).length} caixa(s) inspecionada(s)</p>)}<div className="split-actions"><Btn onClick={() => { setProject(detail.id); setPage('inspecoes'); setDetail(null); setQuery(''); setFilter('Todos'); }}><Eye size={16} />Ver inspeções</Btn>{canManage && <Btn onClick={() => { newRecord('inspecoes', { projeto: detail.id }); setDetail(null); }}><Plus size={16} />Inspecionar caixa</Btn>}<Btn onClick={() => labelPDF(detail)}><Download size={16} />Etiqueta</Btn></div></div>; })()}{detail.kind === 'avarias' && <div className="split-actions"><Btn onClick={() => minuta(detail, config)}><FileText size={16} />Gerar minuta PDF</Btn>{str(detail, 'cgo') !== '100' && <Btn onClick={() => setDraft(emailDraft(detail, config))}><Mail size={16} />Rascunho de e-mail</Btn>}</div>}{detail.kind === 'descarte' && <Btn onClick={() => discardPDF(entries.filter(e => e.kind === 'descarte' && str(e, 'nota') === str(detail, 'nota')))}><Download size={16} />PDF desta nota</Btn>}{detail.kind === 'validades' && <div className="info">Dias restantes: {daysLeft(str(detail, 'validade'))}</div>}{detail.kind === 'tarefas' && !terminal(detail) && <Btn variant="primary" onClick={() => complete(detail)}><Check size={16} />Concluir tarefa</Btn>}<h3>Histórico de alterações</h3><div className="history">{detail.history.slice().reverse().map((h, i) => <div key={i}><span className="online-dot" /><div><strong>{h.action}</strong><small>{new Date(h.at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</small></div></div>)}</div></div><div className="modal-foot"><Btn onClick={() => setDetail(null)}>Fechar</Btn>{canManage && <Btn variant="primary" onClick={() => { setEditor({ kind: detail.kind, record: detail }); setDetail(null); }}><Edit3 size={16} />Editar</Btn>}</div></Modal>}{draft && <Modal title="Rascunho de liberação" subtitle="Não enviado. Confira os dados e anexe as evidências autorizadas." close={() => setDraft(null)} wide><div className="detail-body"><label className="field">Assunto<input value={draft.subject} onChange={e => setDraft({ ...draft, subject: e.target.value })} /></label><label className="field">Mensagem<textarea rows={15} value={draft.body} onChange={e => setDraft({ ...draft, body: e.target.value })} /></label><div className="split-actions"><Btn onClick={async () => {
+        }} review={data => { setEditor({ kind: analysis, prefill: data }); }} />}{editor && <RecordEditor key={editor.record?.id || editor.kind} {...editor} entries={entries} save={save} close={() => setEditor(null)} />}{detail && <Modal title={titleOf(detail)} subtitle={meta[detail.kind].title} close={() => setDetail(null)} wide><div className="detail-body"><Badge value={status(detail)} /><div className="detail-grid">{meta[detail.kind].fields.map(f => <div key={f.key} className={f.wide ? 'span2' : ''}><small>{f.label}</small>{f.type === 'files' ? <Attachments items={Array.isArray(detail.data[f.key]) ? detail.data[f.key] as Attachment[] : []} /> : <strong>{displayValue(detail, f.key)}</strong>}</div>)}</div>{detail.kind === 'jbs' && (() => { const inspected = entries.filter(e => e.kind === 'inspecoes' && str(e, 'projeto') === detail.id); const pallets = [...new Set(inspected.map(e => str(e, 'pallet')))]; return <div className="panel small-panel"><h3>Inspeções da carga</h3><p>Prazo: {brDate(dueOf(detail))} · {inspected.length}/{num(detail, 'caixas')} caixas · {Math.max(0, num(detail, 'caixas') - inspected.length)} pendentes</p><div className="progress"><i style={{ width: `${Math.min(100, inspected.length / Math.max(1, num(detail, 'caixas')) * 100)}%` }} /></div>{pallets.map(p => <p key={p}>Pallet {p}: {inspected.filter(e => str(e, 'pallet') === p).length} caixa(s) inspecionada(s)</p>)}<div className="split-actions"><Btn onClick={() => { setProject(detail.id); setPage('inspecoes'); setDetail(null); setQuery(''); setFilter('Todos'); }}><Eye size={16} />Ver inspeções</Btn>{canManage && <Btn onClick={() => { newRecord('inspecoes', { projeto: detail.id }); setDetail(null); }}><Plus size={16} />Inspecionar caixa</Btn>}<Btn onClick={() => labelPDF(detail)}><Download size={16} />Etiqueta</Btn></div></div>; })()}{detail.kind === 'avarias' && <div className="split-actions"><Btn onClick={() => minuta(detail, config)}><FileText size={16} />Gerar minuta PDF</Btn>{str(detail, 'cgo') !== '100' && <Btn onClick={() => setDraft(emailDraft(detail, config))}><Mail size={16} />Rascunho de e-mail</Btn>}</div>}{detail.kind === 'descarte' && <Btn onClick={() => discardPDF(entries.filter(e => e.kind === 'descarte' && str(e, 'nota') === str(detail, 'nota')))}><Download size={16} />PDF desta nota</Btn>}{detail.kind === 'validades' && <div className="info">Dias restantes: {daysLeft(str(detail, 'validade'))}</div>}{detail.kind === 'tarefas' && !terminal(detail) && <Btn variant="primary" onClick={() => complete(detail)}><Check size={16} />Concluir tarefa</Btn>}<h3>Histórico de alterações</h3><div className="history">{detail.history.slice().reverse().map((h, i) => <div key={i}><span className="online-dot" /><div><strong>{h.action}</strong><small>{new Date(h.at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</small></div></div>)}</div></div><div className="modal-foot"><Btn onClick={() => setDetail(null)}>Fechar</Btn>{canManage && <Btn variant="primary" onClick={() => { setEditor({ kind: detail.kind, record: detail }); setDetail(null); }}><Edit3 size={16} />Editar</Btn>}</div></Modal>}{draft && <Modal title="Rascunho de liberação" subtitle="Não enviado. Confira os dados e anexe as evidências autorizadas." close={() => setDraft(null)} wide><div className="detail-body"><label className="field">Assunto<input value={draft.subject} onChange={e => setDraft({ ...draft, subject: e.target.value })} /></label><label className="field">Mensagem<textarea rows={15} value={draft.body} onChange={e => setDraft({ ...draft, body: e.target.value })} /></label><div className="split-actions"><Btn onClick={async () => {
             try {
                 await navigator.clipboard.writeText(draft.subject + '\n\n' + draft.body);
                 setToast('Rascunho copiado.');

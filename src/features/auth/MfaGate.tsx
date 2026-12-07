@@ -1,0 +1,12 @@
+import { useState } from 'react';
+import { ShieldCheck } from 'lucide-react';
+import { supabase } from '../../services/storage';
+import { Btn } from '../../components/ui/Primitives';
+import { errorText } from '../../utils/errors';
+
+export function MfaGate({ mode, factorId, onVerified }: { mode: 'enroll' | 'challenge'; factorId?: string; onVerified: () => void }) {
+    const [code, setCode] = useState(''); const [qr, setQr] = useState(''); const [secret, setSecret] = useState(''); const [factor, setFactor] = useState(factorId || ''); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
+    useEffect(() => { if (mode !== 'enroll') return; void supabase!.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Gestor de Açougue Pro' }).then(({ data, error }) => { if (error) setError(error.message); else { setFactor(data.id); setQr(data.totp.qr_code); setSecret(data.totp.secret); } }); }, [mode]);
+    async function verify(e: FormEvent) { e.preventDefault(); setError(''); setBusy(true); try { const challenge = await supabase!.auth.mfa.challenge({ factorId: factor }); if (challenge.error) throw challenge.error; const result = await supabase!.auth.mfa.verify({ factorId: factor, challengeId: challenge.data.id, code: code.replace(/\s/g, '') }); if (result.error) throw result.error; onVerified(); } catch (error) { setError(errorText(error)); } finally { setBusy(false); } }
+    return <div className="auth"><div className="auth-card"><div className="brand-mark"><ShieldCheck /></div><h1>{mode === 'enroll' ? 'Ative a verificação em duas etapas' : 'Confirme sua identidade'}</h1><p>{mode === 'enroll' ? 'Escaneie o QR code com um aplicativo autenticador e digite o código de 6 dígitos.' : 'Digite o código de 6 dígitos do seu aplicativo autenticador.'}</p>{qr && <div className="mfa-qr"><img src={qr} alt="QR code para configurar autenticação TOTP"/><small>Chave manual: {secret}</small></div>}<form onSubmit={verify}><label className="field">Código autenticador<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,8}" minLength={6} maxLength={8} required value={code} onChange={e => setCode(e.target.value)} /></label>{error && <div className="error" role="alert">{error}</div>}<Btn type="submit" variant="primary" disabled={busy || !factor}>{busy ? 'Verificando…' : 'Verificar e continuar'}</Btn></form><small>O acesso aos dados só é liberado após esta verificação.</small></div></div>;
+}

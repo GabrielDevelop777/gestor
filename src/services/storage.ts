@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import type { Attachment, Entry } from './domain';
+import type { Attachment, Entry } from '../domain/model';
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const supabase = url && key ? createClient(url, key, { auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;

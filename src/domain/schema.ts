@@ -1,4 +1,4 @@
-import { type Kind, type Entry, type RecordData, today, str, num, addDays, brDate } from './domain.ts';
+import { type Kind, type Entry, type RecordData, today, str, num, addDays, brDate } from './model.ts';
 export type Field = {
     key: string;
     label: string;

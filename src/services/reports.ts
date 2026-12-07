@@ -1,8 +1,8 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
-import { type Entry, UNIT, brDate, num, status, str, titleOf, today } from './domain';
-import { displayValue, dueOf, meta } from './schema';
+import { type Entry, UNIT, brDate, num, status, str, titleOf, today } from '../domain/model';
+import { displayValue, dueOf, meta } from '../domain/schema';
 export function emailDraft(e: Entry, config?: Entry) { const subject = `Solicitação de liberação CGO ${str(e, 'cgo')} | Santa Cruz da Serra | ${brDate(str(e, 'data'))}`; const body = `${str(config || e, 'modeloEmail') || 'Prezados, bom dia.'}\n\nSolicito a liberação do CGO ${str(e, 'cgo')}, conforme informações abaixo.\nUnidade: ${UNIT}\nData: ${brDate(str(e, 'data'))}\nProduto: ${str(e, 'produto')} | Código: ${str(e, 'codigo')}\nQuantidade: ${str(e, 'quantidade')} ${str(e, 'unidade')} | Peso: ${str(e, 'peso') || 'Não informado'} kg\nMotivo: ${str(e, 'motivo')}\nMinuta: ${str(e, 'minuta') || 'Pendente'}\nObservações: ${str(e, 'observacoes') || 'Sem observações'}\nEvidências: ${['evidencias', 'sif', 'cupom'].map(k => `${k}: ${Array.isArray(e.data[k]) ? (e.data[k] as unknown[]).length : 0}`).join('; ')} (anexar arquivos autorizados).\n\nAguardo retorno.\nAtenciosamente,\n${str(e, 'responsavel')}`; return { subject, body }; }
 function base(title: string, subtitle = '') {
     const doc = new jsPDF({ format: 'a4' }); doc.setFillColor(19, 44, 35); doc.rect(0, 0, 210, 32, 'F'); doc.setTextColor(255, 255, 255); doc.setFontSize(16); doc.text(title, 14, 13); doc.setFontSize(10); doc.text(UNIT, 14, 21); doc.text(`Emissão: ${brDate(today())}`, 14, 27); doc.setTextColor(30, 40, 35); if (subtitle)
